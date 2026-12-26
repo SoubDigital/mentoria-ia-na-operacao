@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ficha de rotina | IA na Operação</title><style>
+:root{font-family:"Avenir Next",Arial,sans-serif;color:#192f45;background:#f6f8f5;font-size:16px}*{box-sizing:border-box}body{margin:0}.wrap{max-width:1030px;margin:auto;padding:0 clamp(18px,4vw,52px)}header{background:#192f45;color:white;padding:24px 0 28px}h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,serif;font-weight:500;letter-spacing:-.04em}h1{font-size:clamp(36px,5vw,62px);margin:13px 0 7px}header small{color:#dafa83;font-weight:bold}header p{line-height:1.5}.tools,.tabs,.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.tools{padding:17px 0;border-bottom:1px solid #ccd3d2}.tools label{font-weight:650}.tools select{width:min(100%,300px)}button,select,input,textarea{font:inherit;color:inherit;border:1px solid #96a6ac;border-radius:6px;background:white;padding:9px 12px}button{cursor:pointer}button:hover{background:#edf2e8}.tabs{margin:20px 0}.tabs button[aria-pressed=true],.primary{background:#192f45;color:white}.tabs button[aria-pressed=true]:hover,.primary:hover{background:#274860}input,textarea{width:100%}textarea{display:block;resize:vertical;min-height:75px;line-height:1.45}input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #1775a4;outline-offset:2px}.block{padding:22px 0;border-top:1px solid #cbd4d2}h2{font-size:clamp(27px,3.3vw,37px)}h3{font-size:17px;margin:8px 0}.hint,#saved{font-size:14px;color:#4e626e;line-height:1.5}.hint{margin:6px 0 12px}.field{display:block;margin-top:15px}.field span{display:block;font-size:16px;line-height:1.4;font-weight:600;margin-bottom:7px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.entry{border-left:3px solid #a3ba77;padding:4px 16px 14px;margin:17px 0;background:white}.actions{padding:18px 0 10px}footer{border-top:1px solid #bcc8c9;margin-top:24px;padding-bottom:26px}#saved{margin-left:auto}#notice{font-weight:bold;margin-top:8px;color:#594412}details{margin-top:10px}summary{cursor:pointer;font-weight:600;padding:8px 0}button[hidden],[hidden]{display:none!important}@media(max-width:640px){.grid{grid-template-columns:1fr}.tabs{gap:6px}.tabs button{padding:9px}.tools{align-items:flex-start}#saved{width:100%}}
+</style></head><body><header><div class="wrap"><small>IA na Operação · Mentoria individual</small><h1>Auditoria da rotina</h1><p>Use a agenda da última semana para conduzir a entrevista. Volte à mesma ficha depois de observar cinco dias de trabalho.</p></div></header><main class="wrap"><div class="tools"><label for="records">Ficha aberta</label><select id="records"></select><button id="new">Nova ficha</button><span id="saved" role="status"></span></div><nav class="tabs" aria-label="Etapas da ficha"><button data-tab="0">Primeiro encontro</button><button data-tab="1">Diário de cinco dias</button><button data-tab="2">Devolutiva</button></nav><div id="pages"></div><footer><div class="actions"><button id="report" class="primary">Baixar respostas para auditoria (.md)</button><button id="backup">Baixar cópia editável (.json)</button><button id="restore">Importar cópia</button><input id="file" type="file" accept=".json,application/json" hidden></div><p class="hint">As fichas ficam neste navegador. A cópia editável guarda apenas o mentorado selecionado e permite recuperar as respostas em outro computador.</p><p id="notice" role="status"></p></footer></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const prefix='ia-na-operacao.ficha.v1.';
+const groups=[
+ [0,'Identificação','Registre quem está participando e qual período vocês consultaram.',[
+ ['nome','Nome do mentorado','text'],['empresa','Empresa e função','text'],['data','Data do primeiro encontro','date'],['periodo','Semana de referência','text']]],
+ [0,'Pedras grandes','Comece pelas entregas que mudam o resultado da semana.',[
+ ['p1','1. Se só três entregas pudessem avançar nesta semana, quais fariam mais diferença?'],
+ ['p2','2. Quem se beneficia e o que muda quando cada uma fica pronta?'],
+ ['p3','3. Qual delas perdeu espaço na última semana, para quê e em qual horário?']]],
+ [0,'Obrigações','Abra no calendário o último dia em que uma dessas tarefas aconteceu.',[
+ ['p4','4. O que precisa acontecer todo dia, toda semana ou no fechamento do mês, mesmo quando a agenda aperta?'],
+ ['p5','5. Qual dessas obrigações tem horário fixo, prazo externo ou alguém esperando?'],
+ ['p6','6. Na última execução, quanto tempo levou e que parte dependia mesmo de você?']]],
+ [0,'Pequenas tarefas e interrupções','Peça um exemplo que a pessoa consiga situar no tempo.',[
+ ['p7','7. Ontem, entre o primeiro compromisso e o almoço, o que você fez que não aparecia no calendário?'],
+ ['p8','8. Qual interrupção exigia resposta na hora e qual poderia esperar um bloco de atendimento?'],
+ ['p9','9. O que você abriu para resolver em dois minutos e acabou tomando mais tempo?']]],
+ [0,'Onde a IA pode ajudar','Acompanhe uma tarefa do pedido até a entrega.',[
+ ['p10','10. Onde você procurou, copiou, comparou ou reescreveu informação nessa tarefa?'],
+ ['p11','11. Que parte aceitaria receber pronta para revisar e qual decisão precisa continuar sua?'],
+ ['p12','12. Como conferiria a saída e em que pedra grande usaria o tempo recuperado?']]],
+ [0,'Combinados para a semana','Feche a conversa com uma ação que o mentorado possa testar amanhã.',[
+ ['apps','Quais ferramentas a tarefa usa? Quais acessos foram testados e o que depende de autorização?'],
+ ['acao','Qual prioridade vai ganhar um bloco na agenda? Em que dia e horário?'],
+ ['retorno','Quando vocês vão revisar o diário?','date']]],
+];
+for(let day=1;day<=5;day++){
+ groups.push([1,'Dia '+day,'Registre os blocos de manhã e à tarde. Em cada relato, anote plano, execução, minutos, interrupções e o que foi adiado.',[
+ ['dia'+day,'Data','date'],['manha'+day,'Manhã'],['tarde'+day,'Tarde']]]);
+}
+groups.push([2,'Leitura da semana','Indique nas respostas o dia ou exemplo que sustenta sua conclusão. Separe tempo observado de estimativa.',[
+ ['tempo','Quanto tempo foi para pedras grandes, obrigações e tarefas pequenas? Indique interrupções dentro desses blocos, sem contá-las duas vezes.'],
+ ['causa','Que prioridade perdeu espaço? O que aconteceu e com que frequência?'],
+ ['mudanca','O que proteger, agrupar, delegar ou retirar da agenda? Qual mudança o mentorado aceitou testar?']]],
+ [2,'Solução para o mês 2','Compare as alternativas pelo impacto, tempo consumido e esforço para conferir a saída.',[
+ ['alternativas','Quais tarefas foram consideradas e por que uma delas vem primeiro?'],
+ ['linhaBase','Qual é a frequência e o tempo atual por execução da tarefa escolhida? Como foram obtidos?'],
+ ['piloto','Que evento inicia a tarefa, qual fonte a IA pode usar e qual saída deve produzir?'],
+ ['aceite','Quem revisa, que erro reprova a saída e qual medida mostrará se a solução funcionou?'],
+ ['proximo','Qual é o próximo passo, quem vai executá-lo e em que data?']]]);
+const titles=['Primeiro encontro','Diário de cinco dias','Devolutiva'];
+const pages=titles.map((title,i)=>{const s=document.createElement('section');s.setAttribute('aria-label',title);s.hidden=i!==0;$('pages').append(s);return s});
+const controls=new Map();
+for(const [phase,heading,help,fields] of groups){
+ const g=document.createElement('div');g.className='block';const h=document.createElement('h2');h.textContent=heading;g.append(h);
+ const hint=document.createElement('p');hint.className='hint';hint.textContent=help;g.append(hint);
+ const box=document.createElement('div');if(heading==='Identificação')box.className='grid';
+ for(const [key,label,type] of fields){const row=document.createElement('label');row.className='field';const caption=document.createElement('span');caption.textContent=label;const c=document.createElement(type?'input':'textarea');if(type)c.type=type;c.id=key;c.autocomplete='off';controls.set(key,c);row.append(caption,c);box.append(row)}
+ g.append(box);pages[phase].append(g);
+}
+const buttons=[...document.querySelectorAll('[data-tab]')];
+function selectTab(index){pages.forEach((p,i)=>p.hidden=i!==index);buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))}
+buttons.forEach((b,i)=>b.onclick=()=>selectTab(i));
+const records=new Map();let active=null;let available=true;
+function makeId(){return typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}
+function labelOf(r){return [r.fields.nome||'Ficha sem nome',r.fields.empresa,r.fields.data].filter(Boolean).join(' · ')}
+function refreshList(){const list=$('records');list.replaceChildren();for(const r of records.values()){list.add(new Option(labelOf(r),r.id))}list.value=active.id}
+function status(ok){$('saved').textContent=ok?'Salvo neste navegador':'Use “Baixar cópia editável” para guardar esta ficha.'}
+function save(key){
+ try{
+  if(key){const raw=localStorage.getItem(prefix+active.id);if(raw){const latest=JSON.parse(raw);if(latest.fields)active.fields={...latest.fields,[key]:active.fields[key]}}}
+  localStorage.setItem(prefix+active.id,JSON.stringify(active));available=true;status(true)
+ }catch{available=false;status(false)}
+}
+function loadRecord(r){active=r;for(const [key,c] of controls)c.value=r.fields[key]||'';refreshList();$('notice').textContent='';$('saved').textContent=available?(Object.keys(r.fields).length?'Ficha carregada':'Ficha em branco'):'Baixe uma cópia editável para guardar as respostas.';selectTab(0)}
+function fresh(){const r={id:makeId(),fields:{}};records.set(r.id,r);loadRecord(r);return r}
+function valid(r){return r&&typeof r.fields==='object'&&r.fields!==null&&!Array.isArray(r.fields)&&Object.entries(r.fields).every(([k,v])=>controls.has(k)&&typeof v==='string')}
+try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith(prefix))continue;try{const r=JSON.parse(localStorage.getItem(k));if(valid(r)&&prefix+r.id===k)records.set(r.id,r)}catch{}}}catch{available=false}
+if(records.size)loadRecord([...records.values()].sort((a,b)=>labelOf(a).localeCompare(labelOf(b),'pt-BR'))[0]);else fresh();
+for(const [key,c] of controls)c.addEventListener('input',()=>{active.fields[key]=c.value;save(key);if(['nome','empresa','data'].includes(key))refreshList()});
+$('new').onclick=()=>{if(Object.values(active.fields).some(Boolean))fresh();else selectTab(0);controls.get('nome').focus()};
+$('records').onchange=e=>loadRecord(records.get(e.target.value));
+function download(body,ext,type){const url=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement('a');a.href=url;const name=(active.fields.nome||'sem-nome').trim().replace(/[^\p{L}\p{N}_-]+/gu,'-');a.download='Rotina-'+name+'-'+(active.fields.data||'mentoria')+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(url),1200)}
+$('backup').onclick=()=>download(JSON.stringify({formato:'mentoria-rotina-v1',fields:active.fields},null,2),'json','application/json');
+$('report').onclick=()=>{const lines=['# Auditoria da rotina — '+(active.fields.nome||'Ficha sem nome')];let last=-1;
+ for(const [i,title,,fields] of groups){const answered=fields.filter(([key])=>(active.fields[key]||'').trim());if(!answered.length)continue;if(last!==i){lines.push('','## '+titles[i]);last=i}lines.push('','### '+title);for(const [key,label] of answered)lines.push('','**'+label+'**','',active.fields[key])}download(lines.join('\n')+'\n','md','text/markdown;charset=utf-8')};
+$('restore').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.formato!=='mentoria-rotina-v1'||!valid(data))throw Error();const r={id:makeId(),fields:data.fields};records.set(r.id,r);loadRecord(r);save();$('notice').textContent='Cópia importada em uma nova ficha.'}catch{$('notice').textContent='Arquivo incompatível. Selecione uma cópia .json baixada neste formulário.'}finally{e.target.value=''}};
+addEventListener('storage',event=>{if(!event.key||!event.key.startsWith(prefix)||!event.newValue)return;try{const r=JSON.parse(event.newValue);if(!valid(r)||prefix+r.id!==event.key)return;records.set(r.id,r);if(r.id===active.id){active=r;for(const [key,c] of controls)if(c!==document.activeElement)c.value=r.fields[key]||''}refreshList()}catch{}});
+</script></body></html>
